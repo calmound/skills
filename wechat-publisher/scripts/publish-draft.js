@@ -299,23 +299,36 @@ function convertToWechatHtml(content) {
   marked.setOptions({ gfm: true, breaks: true });
   let html = marked.parse(content);
 
-  // 处理有序列表（在通用替换之前）
-  html = html.replace(/<ol>([\s\S]*?)<\/ol>/g, (match, content) => {
-    let index = 0;
-    const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
-      index++;
-      return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f;">${index}. ${text.trim()}</p>`;
-    });
-    return `<section style="margin: 10px 0; padding-left: 5px;">${items}</section>`;
-  });
+  // 递归处理列表（支持嵌套）
+  function processLists(html) {
+    let changed = true;
+    while (changed) {
+      changed = false;
 
-  // 处理无序列表
-  html = html.replace(/<ul>([\s\S]*?)<\/ul>/g, (match, content) => {
-    const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
-      return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f;">• ${text.trim()}</p>`;
-    });
-    return `<section style="margin: 10px 0; padding-left: 5px;">${items}</section>`;
-  });
+      // 先处理最内层的无序列表（不包含其他列表的）
+      html = html.replace(/<ul>(?![\s\S]*<[uo]l>)([\s\S]*?)<\/ul>/g, (match, content) => {
+        changed = true;
+        const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
+          return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f; padding-left: 15px;">• ${text.trim()}</p>`;
+        });
+        return `<section style="margin: 5px 0;">${items}</section>`;
+      });
+
+      // 再处理最内层的有序列表（不包含其他列表的）
+      html = html.replace(/<ol>(?![\s\S]*<[uo]l>)([\s\S]*?)<\/ol>/g, (match, content) => {
+        changed = true;
+        let index = 0;
+        const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
+          index++;
+          return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f;">${index}. ${text.trim()}</p>`;
+        });
+        return `<section style="margin: 10px 0;">${items}</section>`;
+      });
+    }
+    return html;
+  }
+
+  html = processLists(html);
 
   // 添加内联样式
   html = html
