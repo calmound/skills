@@ -299,15 +299,29 @@ function convertToWechatHtml(content) {
   marked.setOptions({ gfm: true, breaks: true });
   let html = marked.parse(content);
 
+  // 处理有序列表（在通用替换之前）
+  html = html.replace(/<ol>([\s\S]*?)<\/ol>/g, (match, content) => {
+    let index = 0;
+    const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
+      index++;
+      return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f;">${index}. ${text.trim()}</p>`;
+    });
+    return `<section style="margin: 10px 0; padding-left: 5px;">${items}</section>`;
+  });
+
+  // 处理无序列表
+  html = html.replace(/<ul>([\s\S]*?)<\/ul>/g, (match, content) => {
+    const items = content.replace(/<li>([\s\S]*?)<\/li>/g, (m, text) => {
+      return `<p style="margin: 5px 0; line-height: 1.8; font-size: 15px; color: #3f3f3f;">• ${text.trim()}</p>`;
+    });
+    return `<section style="margin: 10px 0; padding-left: 5px;">${items}</section>`;
+  });
+
   // 添加内联样式
   html = html
     .replace(/<h2>/g, `<h2 style="margin: 25px 0 15px; font-size: 20px; font-weight: bold; color: ${themeColor};">`)
     .replace(/<h3>/g, `<h3 style="margin: 20px 0 10px; font-size: 16px; font-weight: bold; color: ${themeColor};">`)
     .replace(/<p>/g, '<p style="margin: 10px 0; line-height: 1.8; color: #3f3f3f; font-size: 15px;">')
-    .replace(/<ul>/g, '<section style="margin: 10px 0; padding-left: 5px; color: #3f3f3f;">')
-    .replace(/<\/ul>/g, "</section>")
-    .replace(/<li>/g, '<p style="margin: 5px 0; line-height: 1.8; font-size: 15px;">• ')
-    .replace(/<\/li>/g, "</p>")
     .replace(/<blockquote>/g, `<blockquote style="margin: 15px 0; padding: 10px 15px; background-color: rgba(41, 121, 255, 0.05); border-left: 4px solid ${themeColor}; color: #666;">`)
     .replace(/<code>/g, `<code style="background-color: rgba(41, 121, 255, 0.1); color: ${themeColor}; padding: 2px 5px; border-radius: 3px; font-family: Menlo, Monaco, monospace; font-size: 13px;">`)
     .replace(/<strong>/g, `<span style="font-weight: bold; color: ${themeColor};">`)
